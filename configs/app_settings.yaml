@@ -1,0 +1,38 @@
+# Application runtime configuration (Condominio Laguna & Mare — TCC MVP)
+app:
+  title: "Leitor de Hidrômetros — Condomínio Laguna & Mare"
+  language: "pt-BR"
+  host: "0.0.0.0"
+  port: 8000
+
+fleet:
+  unit_count: 31
+  default_integer_digits: 4
+  default_decimal_digits: 2
+
+storage:
+  database_url: "sqlite:///data/water_meter.db"
+  captures_dir: "data/captures"
+  temp_dir: "data/captures/_tmp"
+
+models:
+  detector_path: "models/detector_obb.onnx"
+  recognizer_path: "models/recognizer_parseq.onnx"
+  detector_imgsz: 800
+  detector_conf_threshold: 0.35
+  use_clahe: true
+  dual_orientation_check: true
+  red_on_right_bonus: 0.10
+
+quality_gate:
+  min_laplacian_variance: 35.0
+  max_glare_white_ratio: 0.35
+
+validation:
+  min_detector_confidence: 0.50
+  min_integer_confidence: 0.85
+  min_decimal_confidence: 0.85
+  weekly_spike_cap_m3: 30
+  spike_multiplier_vs_avg: 3.0
+  rollover_high_ratio: 0.95
+  rollover_low_ratio: 0.05

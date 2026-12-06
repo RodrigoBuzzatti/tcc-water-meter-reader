@@ -30,6 +30,31 @@ htmlcov/
 .env.*
 !.env.example
 
+# Datasets, local captures, and SQLite databases
+data/raw/**
+!data/raw/.gitkeep
+!data/raw/ieee_dataport/
+!data/raw/ieee_dataport/.gitkeep
+!data/raw/condo/
+!data/raw/condo/.gitkeep
+data/processed/**
+!data/processed/.gitkeep
+data/captures/**
+!data/captures/.gitkeep
+data/*.db
+data/*.db-journal
+data/*.db-wal
+data/*.db-shm
+
+# Model weights & training runs
+models/**
+!models/.gitkeep
+runs/
+*.pt
+*.pth
+*.onnx
+*.ckpt
+
 # VS Code
 .vscode/*
 !.vscode/settings.json

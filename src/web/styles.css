@@ -1,0 +1,13 @@
+:root {
+  --bg: #f8fafc;
+  --fg: #0f172a;
+  --accent: #0284c7;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  padding: 1.5rem;
+}

@@ -1,0 +1,29 @@
+# Stage 2 (Primary): PARSeq Scene Text Recognition fine-tuning configuration
+architecture: parseq_tiny   # Options: parseq_tiny (~6M) or parseq (~23M)
+pretrained_hub: "baudm/parseq"
+charset: "0123456789"       # Digit-only decoding constraint (eliminates O/0, I/1 confusion)
+input_height: 32
+input_width: 128
+max_label_length: 10
+
+# Training hyperparameters (GTX 1650 4 GB safe)
+batch_size: 32              # Drop to 16 if using full `parseq` instead of `parseq_tiny`
+epochs: 50
+learning_rate: 0.0003
+weight_decay: 0.0001
+num_workers: 2
+amp: true                   # Set to false if GTX 1650 Turing encounters NaN loss
+seed: 42
+
+# Preprocessing & hard-case augmentations (glare, dirt, leaf/twig occlusions)
+use_clahe: true
+dual_orientation_check: true   # Evaluate both 0-deg and 180-deg + red-on-right cue
+red_on_right_bonus: 0.10
+
+augmentations:
+  glare_prob: 0.50
+  dirt_occlusion_prob: 0.40
+  blur_prob: 0.35
+  color_jitter_prob: 0.45
+
+output_dir: runs/parseq

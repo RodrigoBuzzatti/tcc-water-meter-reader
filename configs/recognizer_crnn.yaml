@@ -1,0 +1,24 @@
+# Stage 2 (Baseline): CRNN (CNN + BiLSTM + CTC) training configuration
+architecture: crnn
+charset: "0123456789"
+input_height: 32
+input_width: 128
+
+# Training hyperparameters (GTX 1650 4 GB safe)
+batch_size: 32
+epochs: 60
+learning_rate: 0.001
+weight_decay: 0.0001
+num_workers: 2
+amp: false          # FP32 is fast (~0.8 GB VRAM) and numerically stable for CTC loss
+seed: 42
+
+# Preprocessing & hard-case augmentations
+use_clahe: true
+augmentations:
+  glare_prob: 0.45
+  dirt_occlusion_prob: 0.35
+  blur_prob: 0.30
+  color_jitter_prob: 0.40
+
+output_dir: runs/crnn
