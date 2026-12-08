@@ -2,14 +2,15 @@
 model: yolo11n-obb.pt
 data: data/processed/obb_dataset/dataset.yaml
 
-# Resolution & batching (4 GB VRAM safe defaults)
+# Resolution & batching (4 GB VRAM safe defaults verified on GTX 1650)
 imgsz: 800          # Higher resolution preserves tiny buried-box odometers; drop to 640 if OOM
-batch: 6            # Drop to 4 if OOM on GTX 1650
-epochs: 100
-patience: 20
+batch: 6            # Verified safe in 4 GB VRAM at imgsz=800
+epochs: 80
+patience: 15
 workers: 2          # Keep low on Windows to avoid multiprocessing RAM spikes
 device: 0           # Auto-falls back to CPU in training script if CUDA unavailable
-amp: true           # Set to false if GTX 1650 Turing produces NaN loss in early epochs
+amp: false          # Disabled for GTX 1650 Turing FP16 stability (prevents NaN losses)
+cache: ram          # Caches 870+187 images in RAM to avoid OneDrive disk I/O bottleneck
 
 # Full 360-degree rotation + scale/clutter invariance for buried ground-box meters
 degrees: 180.0

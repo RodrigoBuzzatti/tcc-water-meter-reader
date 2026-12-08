@@ -7,9 +7,26 @@ from src.cv.data_prep import (
     corners_to_yolo_obb_line,
     grouped_train_val_test_split,
     mask_to_obb_corners,
+    parse_condo_filename,
     parse_ieee_filename,
     parse_meter_filename,
 )
+
+
+def test_parse_condo_id_value_format() -> None:
+    parsed = parse_meter_filename("data/raw/condo/id_01_value_0006_41.JPEG")
+    assert parsed.source == "condo"
+    assert parsed.meter_id == "unit_01"
+    assert parsed.integer_digits == 4
+    assert parsed.decimal_digits == 2
+    assert parsed.integer_str == "0006"
+    assert parsed.decimal_str == "41"
+    assert parsed.reading_digits == "000641"
+
+    parsed_seq = parse_condo_filename("id_06_value_0132_88_02.JPEG")
+    assert parsed_seq.meter_id == "unit_06"
+    assert parsed_seq.reading_digits == "013288"
+    assert parsed_seq.sequence == "02"
 
 
 def test_parse_condo_filename_without_seq() -> None:

@@ -50,6 +50,7 @@ data/*.db-shm
 models/**
 !models/.gitkeep
 runs/
+.ultralytics/
 *.pt
 *.pth
 *.onnx
