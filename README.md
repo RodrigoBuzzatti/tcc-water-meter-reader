@@ -141,6 +141,9 @@ python scripts/check_gpu.py
 
 # 5. Run unit tests
 pytest
+
+# 6. Launch the Portuguese Web App locally (http://localhost:8000)
+uvicorn src.api.main:app --host 0.0.0.0 --port 8000
 ```
 
 Place your raw datasets in:

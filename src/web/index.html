@@ -7,13 +7,243 @@
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
-  <header>
-    <h1>Leitor de Hidrômetros</h1>
-    <p>Condomínio Laguna &amp; Mare — TCC Visão Computacional (PUC-Rio)</p>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">💧</div>
+        <div>
+          <h1>Leitor de Hidrômetros</h1>
+          <p class="subtitle">Condomínio Laguna &amp; Mare — TCC Visão Computacional (PUC-Rio)</p>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <span id="progress-pill" class="pill pill-info">0 / 31 lidas na data</span>
+        <label class="inline-control" title="Modelo de reconhecimento ONNX">
+          <span>Modelo:</span>
+          <select id="model-select">
+            <option value="parseq" selected>PARSeq ONNX</option>
+            <option value="crnn">CRNN ONNX</option>
+          </select>
+        </label>
+        <label class="inline-control checkbox-control" title="Realce de contraste contra reflexo (LAB-CLAHE)">
+          <input type="checkbox" id="clahe-toggle" checked />
+          <span>CLAHE</span>
+        </label>
+      </div>
+    </div>
   </header>
-  <main id="app">
-    <p>Interface de captura, validação e exportação CSV será concluída na Fase 4.</p>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="capture" role="tab" aria-selected="true">
+      📷 Capturar Leitura
+    </button>
+    <button class="tab" data-tab="history" role="tab" aria-selected="false">
+      📋 Histórico e Exportação
+    </button>
+  </nav>
+
+  <main class="container">
+    <!-- TAB 1: CAPTURE & REVIEW -->
+    <section id="tab-capture" class="tab-panel active">
+      <div class="capture-grid">
+        <!-- Left column: Unit + Camera/Upload -->
+        <div class="card">
+          <h2>1. Selecionar Unidade e Capturar Foto</h2>
+
+          <div class="form-row">
+            <div class="field">
+              <label for="unit-select">Unidade (Casa)</label>
+              <select id="unit-select"></select>
+            </div>
+            <div class="field">
+              <label for="reading-date">Data da Leitura</label>
+              <input type="date" id="reading-date" />
+            </div>
+          </div>
+
+          <div id="unit-last-info" class="meta-bar">
+            Carregando histórico da unidade...
+          </div>
+
+          <!-- Camera Viewport -->
+          <div class="camera-box">
+            <video id="webcam-video" autoplay playsinline muted class="hidden"></video>
+            <img id="upload-preview" alt="Pré-visualização da foto" class="hidden" />
+            <div id="camera-placeholder" class="camera-placeholder">
+              <span>Ligue a webcam do notebook ou envie / tire uma foto do hidrômetro</span>
+            </div>
+            <div id="guide-overlay" class="guide-overlay hidden" aria-hidden="true">
+              <div class="guide-rect">
+                <span>Alinhe o visor numérico aqui</span>
+              </div>
+            </div>
+          </div>
+          <canvas id="capture-canvas" class="hidden"></canvas>
+
+          <div class="action-row">
+            <button id="btn-start-cam" class="btn btn-secondary" type="button">🎥 Ligar Câmera</button>
+            <button id="btn-snap" class="btn btn-primary hidden" type="button">📸 Capturar e Ler</button>
+            <button id="btn-stop-cam" class="btn btn-ghost hidden" type="button">Desligar</button>
+
+            <label class="btn btn-outline file-btn">
+              📁 Enviar / Tirar Foto
+              <input id="file-input" type="file" accept="image/*" capture="environment" />
+            </label>
+          </div>
+
+          <div id="loading-bar" class="loading-bar hidden">
+            <div class="spinner"></div>
+            <span>Executando detecção OBB e reconhecimento de dígitos (ONNX CPU)...</span>
+          </div>
+        </div>
+
+        <!-- Right column: Review & Confirm -->
+        <div class="card">
+          <div class="card-header-row">
+            <h2>2. Revisar e Confirmar</h2>
+            <span id="status-badge" class="pill pill-muted">Aguardando foto</span>
+          </div>
+
+          <div id="review-empty" class="empty-state">
+            Capture ou envie uma foto do hidrômetro à esquerda para ver o recorte retificado, os dígitos reconhecidos e a validação automática.
+          </div>
+
+          <div id="review-content" class="hidden">
+            <div class="crop-wrapper">
+              <img id="crop-preview" alt="Recorte retificado do visor" />
+              <div id="inference-meta" class="meta-small"></div>
+            </div>
+
+            <!-- Visual Odometer Digits Display -->
+            <div class="digits-section">
+              <div class="digits-label">Dígitos Reconhecidos (4 pretos m³ + 2 vermelhos decimais)</div>
+              <div id="digit-tiles" class="digit-tiles"></div>
+            </div>
+
+            <!-- Alerts & Notes -->
+            <div id="alerts-box" class="alerts-box"></div>
+
+            <!-- Previous reading & consumption -->
+            <div id="delta-summary" class="meta-bar"></div>
+
+            <!-- Overwrite warning -->
+            <div id="overwrite-banner" class="alert alert-info hidden">
+              Já existe uma leitura salva para esta unidade nesta data. Ao confirmar, ela será substituída.
+            </div>
+
+            <!-- Editable form -->
+            <form id="confirm-form" class="confirm-form">
+              <div class="form-row">
+                <div class="field">
+                  <label for="input-int-m3">Leitura Inteira (m³ — 4 dígitos pretos)</label>
+                  <input id="input-int-m3" type="text" inputmode="numeric" maxlength="6" required />
+                </div>
+                <div class="field">
+                  <label for="input-dec">Decimais (2 dígitos vermelhos)</label>
+                  <input id="input-dec" type="text" inputmode="numeric" maxlength="4" />
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="input-notes">OBS (opcional — ex.: troca de hidrômetro, vidro sujo)</label>
+                <input id="input-notes" type="text" placeholder="Observações opcionais..." />
+              </div>
+
+              <div class="action-row">
+                <button id="btn-save" class="btn btn-success btn-lg" type="submit">
+                  ✅ Confirmar e Salvar Leitura
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: HISTORY & CSV EXPORT -->
+    <section id="tab-history" class="tab-panel">
+      <div class="card">
+        <div class="history-header">
+          <h2>Histórico de Leituras Registradas</h2>
+          <a id="btn-export-csv" class="btn btn-primary" href="/api/v1/readings/export.csv">
+            ⬇️ Exportar CSV (Excel)
+          </a>
+        </div>
+
+        <div class="filter-bar">
+          <div class="field">
+            <label for="filter-unit">Unidade</label>
+            <select id="filter-unit">
+              <option value="">Todas as Unidades</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="filter-start">Data Inicial</label>
+            <input type="date" id="filter-start" />
+          </div>
+          <div class="field">
+            <label for="filter-end">Data Final</label>
+            <input type="date" id="filter-end" />
+          </div>
+          <div class="field filter-actions">
+            <button id="btn-apply-filters" class="btn btn-secondary" type="button">Filtrar</button>
+            <button id="btn-clear-filters" class="btn btn-ghost" type="button">Limpar</button>
+          </div>
+        </div>
+
+        <div class="table-wrapper">
+          <table id="history-table">
+            <thead>
+              <tr>
+                <th>Unidade</th>
+                <th>Data</th>
+                <th>Leitura (m³)</th>
+                <th>Completa</th>
+                <th>Consumo</th>
+                <th>Status</th>
+                <th>Confiança</th>
+                <th>Editado</th>
+                <th>OBS</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody id="history-tbody">
+              <tr>
+                <td colspan="10" class="table-empty">Nenhuma leitura registrada ainda.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
   </main>
+
+  <!-- Photo Audit Modal -->
+  <div id="photo-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" id="modal-backdrop"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="modal-title">Auditoria da Leitura</h3>
+        <button id="modal-close" class="btn btn-ghost" type="button">✕ Fechar</button>
+      </div>
+      <div id="modal-meta" class="meta-bar"></div>
+      <div class="modal-images">
+        <div>
+          <div class="modal-img-label">Foto Original</div>
+          <img id="modal-raw-img" alt="Foto original do hidrômetro" />
+        </div>
+        <div>
+          <div class="modal-img-label">Recorte Retificado</div>
+          <img id="modal-crop-img" alt="Recorte retificado do visor" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast notification -->
+  <div id="toast" class="toast hidden" role="status"></div>
+
   <script src="/static/app.js"></script>
 </body>
 </html>
